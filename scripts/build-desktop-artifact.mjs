@@ -394,6 +394,10 @@ async function main() {
     throw new Error(`Unknown platform "${platform}". Expected mac/linux/win.`);
   }
 
+  // GitHub Actions expands an unset signing secret to an empty string.
+  // electron-builder treats that as a certificate path resolving to the stage directory.
+  if (platform === "mac" && process.env.CSC_LINK === "") delete process.env.CSC_LINK;
+
   // 1. Build dist artifacts unless caller already did it.
   if (!skipBuild) {
     run("pnpm", ["run", "build"], { cwd: repoRoot });
