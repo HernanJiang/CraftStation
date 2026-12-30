@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Normalize the Nightly channel's build/icon-nightly.png to the macOS optical
-// safe area, then generate the dedicated runtime PNG and ICNS variants.
+// Build matching Finder and Dock icons. Pass --stable for build/icon.png.
+// The default remains Nightly, with an optional high-resolution source override.
 //
 // The full-bleed source stays unchanged for Windows and Linux. Trimming its
 // transparent canvas first also tolerates a pre-padded replacement source.
@@ -21,18 +21,20 @@ const sharp = requireFromHere("sharp");
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const BUILD_DIR = join(repoRoot, "build");
+const stable = process.argv.includes("--stable");
+const iconName = stable ? "icon" : "icon-nightly";
 const SOURCE_PNG =
-  process.env.CRAFTSTATION_NIGHTLY_ICON_SOURCE || join(BUILD_DIR, "icon-nightly.png");
-const OUT_MAC_PNG = join(BUILD_DIR, "icon-nightly-mac.png");
-const OUT_ICNS = join(BUILD_DIR, "icon-nightly.icns");
+  (!stable && process.env.CRAFTSTATION_NIGHTLY_ICON_SOURCE) || join(BUILD_DIR, `${iconName}.png`);
+const OUT_MAC_PNG = join(BUILD_DIR, `${iconName}-mac.png`);
+const OUT_ICNS = join(BUILD_DIR, `${iconName}.icns`);
 
-const stage = mkdtempSync(join(tmpdir(), "craftstation-nightly-icon-"));
+const stage = mkdtempSync(join(tmpdir(), "craftstation-mac-icon-"));
 console.log(`stage: ${stage}`);
 
 try {
   // 1. Normalize the visible icon body to the macOS safe area (shared with
   // branding/assets/build-icons.mjs).
-  const composed = join(stage, "icon-nightly-1024.png");
+  const composed = join(stage, "icon-1024.png");
   await padToMacSafeArea(sharp(SOURCE_PNG)).png().toFile(composed);
 
   // 2. Runtime PNG output used by app.dock.setIcon().
@@ -40,7 +42,7 @@ try {
   console.log(`wrote ${OUT_MAC_PNG}`);
 
   // 3. ICNS output via sips + iconutil.
-  const iconsetOut = join(stage, "nightly.iconset");
+  const iconsetOut = join(stage, "app.iconset");
   mkdirSync(iconsetOut, { recursive: true });
   const ICNS_SIZES = [
     { size: 16, name: "icon_16x16.png" },
