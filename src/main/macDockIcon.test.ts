@@ -57,8 +57,8 @@ describeMac("refreshMacDockIcon", () => {
     expect(electronMock.app.dock.setIcon).not.toHaveBeenCalled();
   });
 
-  it("ships a centered stable runtime icon inside the macOS optical safe area", async () => {
-    const { data, info } = await sharp(resolve("build/icon-mac.png"))
+  it.each(["icon", "icon-nightly"])("centers %s within the macOS safe area", async (name) => {
+    const { data, info } = await sharp(resolve(`build/${name}-mac.png`))
       .ensureAlpha()
       .raw()
       .toBuffer({ resolveWithObject: true });
@@ -77,6 +77,13 @@ describeMac("refreshMacDockIcon", () => {
     }
 
     expect(info).toMatchObject({ width: 1024, height: 1024 });
-    expect({ minX, minY, maxX, maxY }).toEqual({ minX: 100, minY: 100, maxX: 923, maxY: 923 });
+    // The trimmed workbench artwork is slightly taller than it is wide.
+    // Keep its aspect ratio and allow a one-pixel rounding difference between opposite margins.
+    const width = maxX - minX + 1;
+    const height = maxY - minY + 1;
+    expect(Math.max(width, height)).toBe(824);
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(800);
+    expect(Math.abs(minX - (info.width - 1 - maxX))).toBeLessThanOrEqual(1);
+    expect(Math.abs(minY - (info.height - 1 - maxY))).toBeLessThanOrEqual(1);
   });
 });
